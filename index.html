@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>官網製作時間帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* 版面：上方總覽數字 → 每日時間 → 五個大分類，各自列出小分類的時間條與字數 */
+:root{
+  --bg:#F3F4EF; --surface:#FFFFFF; --ink:#22281F; --muted:#5E665A; --line:#DCE0D6;
+  --accent:#2F7A57; --accent-soft:#CFE5D8; --track:#E8EBE3;
+  --display:"Chiron GoRound TC","Noto Sans TC",system-ui,sans-serif;
+  --body:"Noto Sans TC",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#161A15; --surface:#1F241D; --ink:#E7EBE2; --muted:#A3AB9D; --line:#323A2F;
+  --accent:#6CC497; --accent-soft:#25402F; --track:#2A3127; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#161A15; --surface:#1F241D; --ink:#E7EBE2; --muted:#A3AB9D; --line:#323A2F;
+  --accent:#6CC497; --accent-soft:#25402F; --track:#2A3127; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:980px;margin:0 auto;display:grid;gap:28px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,4vw,34px)}
+.sub{color:var(--muted);margin:6px 0 0;font-size:15px}
+.num{font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.stat b{display:block;font-family:var(--display);font-size:28px;line-height:1.2}
+.stat span{color:var(--muted);font-size:13px}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 18px 8px}
+.days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;height:150px;padding-top:8px}
+.day{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:0}
+.day .bar{width:min(46px,70%);background:var(--accent);border-radius:4px 4px 0 0;min-height:2px}
+.day small{color:var(--muted);font-size:12px}
+.day em{font-style:normal;font-size:13px}
+.group{display:grid;gap:4px}
+.ghead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.ghead h2{font-size:20px}
+.ghead .gt{color:var(--muted);font-size:14px}
+.ghead .gt b{color:var(--ink);font-size:17px}
+.row{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 74px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.name{font-weight:500;min-width:0}
+.meta{color:var(--muted);font-size:12.5px}
+.track{background:var(--track);border-radius:4px;height:12px;overflow:hidden}
+.fill{background:var(--accent);height:100%;border-radius:0 4px 4px 0}
+.t{text-align:right;font-weight:700}
+details{grid-column:1/-1;font-size:13px;color:var(--muted)}
+summary{cursor:pointer;width:max-content;max-width:100%}
+summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+details ul{margin:6px 0 2px;padding-left:18px}
+@media (max-width:560px){.row{grid-template-columns:minmax(0,1fr) 64px}.row .track{grid-column:1/-1;grid-row:2}}
+.note{font-size:13px;color:var(--muted)}
+.note li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>官網製作時間帳</h1>
+    <p class="sub">從 12/18 打開 AI Studio 版本（parrot-inn-test3）開始，到 12/23 推上正式官網為止，每一則跟官網有關的需求。</p>
+  </header>
+  <section class="stats" id="stats" aria-label="總覽"></section>
+  <section class="panel" aria-labelledby="dayh">
+    <h3 id="dayh" style="font-size:17px">每天花的時間（小時）</h3>
+    <div class="days" id="days"></div>
+  </section>
+  <div id="groups" style="display:grid;gap:28px;width:100%;min-width:0"></div>
+  <section class="panel note">
+    <h3 style="font-size:16px;color:var(--ink)">怎麼算的</h3>
+    <ul>
+      <li><b>時間</b>：每則需求從送出到你送出下一則需求為止；中間超過 30 分鐘就只算 30 分鐘（當作你去休息了）。工作中途補充的訊息不另外計時，時間算在原本那則需求上。</li>
+      <li><b>你打的字</b>：你親手打的字數（不算空白、網址、圖片和檔案路徑）。<b>貼上的資料</b>是你貼進來的 PRD、評論原文等。</li>
+      <li><b>Claude 回覆</b>：Claude 回覆你的文字字數，不含程式碼修改本身。</li>
+      <li>一則需求同時提到好幾件事時，時間和字數平均分給那幾個小分類，所以小分類的「則數」加起來會大於 242。</li>
+      <li>只算官網相關的需求；同一段時間裡的鸚鵡計算機、住宿量能、遠端連線等其他工作沒有算進來。</li>
+    </ul>
+  </section>
+</div>
+<script>
+const D = {"groups": [{"name": "3D 首頁模型", "subs": ["M1", "M2", "M3", "M4", "M5", "M6"]}, {"name": "3D 實景導覽", "subs": ["T1"]}, {"name": "網站內容", "subs": ["C1", "C2", "C3", "C4", "C5", "C6"]}, {"name": "版面與視覺", "subs": ["D1", "D2", "D3"]}, {"name": "預覽與發布", "subs": ["W1", "W2", "W3"]}], "subs": {"W3": {"name": "環境設定、工具與諮詢", "min": 136.6, "u": 800, "p": 855, "a": 18689, "n": 18, "ex": [{"t": "以後都用中文說話", "d": "12/19"}, {"t": "幫我下載Blender Web 3D 然後給我新網站網址", "d": "12/20"}, {"t": "Taste（/brandkit幫我裝我覺得會用到我用來增加字體及視覺效果，Impeccable改從原作者 pbakaus", "d": "12/20"}]}, "W2": {"name": "存檔、GitHub 與部署", "min": 100.5, "u": 374, "p": 0, "a": 8575, "n": 19, "ex": [{"t": "先幫我把目前的東西儲存", "d": "12/19"}, {"t": "能幫我把parrot-inn-test3改成parrot-inn嗎", "d": "12/22"}, {"t": "把模型的lag部分修正一下後儲存", "d": "12/18"}]}, "W1": {"name": "預覽網址與手機測試", "min": 157.0, "u": 246, "p": 0, "a": 10310, "n": 22, "ex": [{"t": "用一好了", "d": "12/19"}, {"t": "手機也能用嗎", "d": "12/21"}, {"t": "給我網站連結", "d": "12/21"}]}, "D3": {"name": "照片素材", "min": 71.4, "u": 1108, "p": 168, "a": 6453, "n": 10, "ex": [{"t": "幫我把適合的照片做才切，如果圖片上有文字請適度放大，然後照片不要放人物拍攝的照片，人物換成手繪或是q版的樣子，然後我給你", "d": "12/18"}, {"t": "檢查是不是有可用照片沒用到 鸚鵡客棧官網", "d": "12/18"}, {"t": "用不到的照片就不要留在網頁裡吧，然後幫我利用合理的工具把周圍的樹木紋理修正，然後把樹木移到遠景去，周圍只留河流、草、灌木", "d": "12/20"}]}, "M3": {"name": "人物、鸚鵡與動物", "min": 50.2, "u": 528, "p": 0, "a": 4668, "n": 11, "ex": [{"t": "幫我把適合的照片做才切，如果圖片上有文字請適度放大，然後照片不要放人物拍攝的照片，人物換成手繪或是q版的樣子，然後我給你", "d": "12/18"}, {"t": "環景旋轉為什麼感覺像是30幀而不是120幀，是不是網頁操作久了會有緩存什麼的拖面進度，將籠子裡灰色的鳥改成玄鳳、黃色的兩", "d": "12/23"}, {"t": "這邊在手機上檢查模型沒辦法在手指旋轉的時候以當前視角旋轉整個畫面，幫我改進一下，然後每日住宿日程表的卡片底色幫我添加適合", "d": "12/18"}]}, "M6": {"name": "鏡頭操作與效能", "min": 171.1, "u": 663, "p": 735, "a": 8735, "n": 20, "ex": [{"t": "［貼上內容］  按這個方式更改模型預覽方式", "d": "12/18"}, {"t": "不是直接黏在螢幕上是在螢幕正上方約十公分", "d": "12/19"}, {"t": "進行優化", "d": "12/20"}]}, "D1": {"name": "版面、按鈕與卡片", "min": 71.1, "u": 655, "p": 173, "a": 8974, "n": 15, "ex": [{"t": "幫我找有關網頁內容設計的功能問問看，目前的網也內容建議怎麼修改，包含美編等設計", "d": "12/20"}, {"t": "汽車部分說錯了是停車五秒，之後運行五次再停車五秒，反覆循環，你好像不用加入這個重置視角的按鈕。把這個按鈕整合到左上角的鸚", "d": "12/18"}]}, "M4": {"name": "接送汽車", "min": 23.2, "u": 321, "p": 0, "a": 1818, "n": 4, "ex": [{"t": "汽車部分說錯了是停車五秒，之後運行五次再停車五秒，反覆循環，你好像不用加入這個重置視角的按鈕。把這個按鈕整合到左上角的鸚", "d": "12/18"}, {"t": "你幫我看一下我的網頁有沒有沒對齊或是設計奇怪的地方，告訴我我看看要不要修改，然後汽車的部分幫我改成運行五次自動停車", "d": "12/18"}, {"t": "汽車車燈改深一點點的黃色，底盤顏色要偏墨綠，但明度不變，陰影+20%，大樓顏色不夠明顯，[Image #13] 參考圖，", "d": "12/22"}]}, "C1": {"name": "店家資訊與交通路線圖", "min": 131.7, "u": 1333, "p": 168, "a": 13477, "n": 28, "ex": [{"t": "店家資訊的鎮江停車場連結改", "d": "12/22"}, {"t": "好的，下一步是什麼", "d": "12/22"}, {"t": "南華三街、金華街補回到地圖，我覺得客人會使用到，然後標籤改d但是不要顯示數字，只標示中文字，鸚鵡客棧也寫鸚鵡客棧即可，不", "d": "12/22"}]}, "C2": {"name": "住宿服務與計算機", "min": 58.9, "u": 1264, "p": 342, "a": 5855, "n": 12, "ex": [{"t": "同籠顯示的那個問題、早鳥優惠改成過年早鳥優惠、活動任務部分新增其他優惠，可以自訂優惠名稱跟單價次數跟客製化服務其他那列相", "d": "12/21"}, {"t": "另外住宿計算機的入住日及離宿日的底色維持跟住宿鳥寶那格一樣的顏色不要自行加重或更改", "d": "12/19"}, {"t": "鸚鵡客棧官網/3D導覽用環境照片/白天", "d": "12/18"}]}, "C4": {"name": "Google 評價", "min": 70.8, "u": 305, "p": 23181, "a": 7411, "n": 11, "ex": [{"t": "［貼上內容］", "d": "12/18"}, {"t": "你幫我按照， 第一行：人名、幾顆星 第二行：重點小卡 第三行：實際內容  做網頁上的更改，然後排版儘量整潔，人名的部分中", "d": "12/19"}]}, "C3": {"name": "商品專區", "min": 24.1, "u": 716, "p": 590, "a": 2612, "n": 6, "ex": [{"t": "官網部分  此區主要販售鸚鵡客棧的二手鳥籠，可能有生鏽、污漬、斑點或零件缺失，尺寸測量也可能略有誤差。建議親自來店挑選，", "d": "12/21"}, {"t": "幫我改統一尺，大籠價格不用加左右，5000中籠（中小門款）加入圖片", "d": "12/21"}, {"t": "［貼上內容］", "d": "12/18"}]}, "C6": {"name": "團隊與設備介紹", "min": 6.9, "u": 108, "p": 173, "a": 982, "n": 3, "ex": [{"t": "［貼上內容］", "d": "12/21"}, {"t": "在我們提供的設備介紹的內容，幫我同步一份放在環境設備、園區導覽的圖片下方，關於設備的部分都幫我字體加粗，臉書的連結改ht", "d": "12/22"}, {"t": "鸚鵡客棧官網/3D導覽用環境照片/白天", "d": "12/18"}]}, "M2": {"name": "植物與戶外地景", "min": 192.4, "u": 1562, "p": 200, "a": 17635, "n": 38, "ex": [{"t": "先文字驗證，我是不是把整個店面所在的位置拉高，就有機會在初始畫面看到遠方的建築物，包含高樓層的位置", "d": "12/20"}, {"t": "你的成叢數量太少了，近岸（靠店面這一側）也要有，不要遠高於我要差不多60％視野就好", "d": "12/22"}, {"t": "我不要旁邊的車燈跟車道，旁邊的數目離我模型遠一點，首也模型放在，開放我用更低視角觀看模型，現在約30度我要０度可以從側邊", "d": "12/20"}]}, "M1": {"name": "建築與室內設備", "min": 133.3, "u": 1104, "p": 0, "a": 14885, "n": 31, "ex": [{"t": "然後幫我把牆面不平整的地方修方正，然後不動窗框、落地門框、的情況下找到牆角進行圓角處理，狗狗的那塊地板也是要圓角處理", "d": "12/20"}, {"t": "陽台透明布簾增加褶皺效果，同樣長度情況下，有褶皺的波浪紋路，旁邊爬梯粗度改寬", "d": "12/22"}, {"t": "朦朧感效果減少一半，反光效果減少一半，朦朧感和正常邊界交界太明顯，過度距離拉長一點，底盤透明度調整成75%", "d": "12/22"}]}, "T1": {"name": "實景照片導覽", "min": 325.7, "u": 2528, "p": 6640, "a": 32897, "n": 26, "ex": [{"t": "繼續完成工作", "d": "12/19"}, {"t": "然後幫我改成室內模型的版本看看，現在製作的實體3d先保留不用刪掉，我考慮哪個比較好", "d": "12/19"}, {"t": "幫我用我新提供的照片作為參考。我接下來的照片都會以1倍鏡為主跟 0.5倍鏡為輔做拍攝順序。然後會從平面圖的西邊拍到北邊，", "d": "12/19"}]}, "D2": {"name": "字型與字級", "min": 60.2, "u": 209, "p": 173, "a": 4024, "n": 11, "ex": [{"t": "好的改成12px", "d": "12/21"}, {"t": "75％那個按鈕位置很檔卡票介紹，移到更左右兩側，專車接送的字太小了，那個字要填滿卡片的匡，才修正圖片，模型整體幫我添加一", "d": "12/19"}, {"t": "檢查 10–11px的字出現在哪", "d": "12/21"}]}, "M5": {"name": "光影與視覺風格", "min": 180.7, "u": 1475, "p": 7656, "a": 21074, "n": 25, "ex": [{"t": "台陽方向維持a版本位置，靜止就是維持現在這樣操作方式，不動網頁情況下角色會跑、但視角不會自動旋轉，背景： 保留 PRD", "d": "12/22"}, {"t": "我的模型跟背景適合再一起的可以改變一下我的俯視角度跟我給你的圖片一樣，有其他問題先問我問完再一次修改", "d": "12/20"}, {"t": "朦朧感效果減少一半，反光效果減少一半，朦朧感和正常邊界交界太明顯，過度距離拉長一點，底盤透明度調整成75%", "d": "12/22"}]}, "C5": {"name": "優惠活動介紹", "min": 18.0, "u": 194, "p": 106, "a": 3128, "n": 5, "ex": [{"t": "是按照每日住宿日程表的底色", "d": "12/23"}, {"t": "淡季當日免費體驗 曾在淡季推出當日 10:00–22:00 免費住宿體驗，目前不在活動期間。想排下一次的候補，可以先私訊", "d": "12/23"}]}}, "days": [["12/18", 102.9], ["12/19", 693.3], ["12/20", 223.9], ["12/21", 333.5], ["12/22", 59.1], ["12/23", 570.9]], "total": {"min": 1983.8, "u": 15493, "p": 41160, "a": 192202, "n": 242}};
+const fmtH = m => (m/60).toFixed(1);
+const fmtT = m => m >= 60 ? (m/60).toFixed(1) + ' 小時' : Math.round(m) + ' 分';
+const n = x => Math.round(x).toLocaleString('zh-TW');
+const T = D.total;
+document.getElementById('stats').innerHTML = [
+  [fmtH(T.min) + ' 小時', '總共花的時間'],
+  [n(T.n) + ' 則', '官網相關需求'],
+  [n(T.u) + ' 字', '你親手打的字（另貼上 ' + n(T.p) + ' 字）'],
+  [n(T.a) + ' 字', 'Claude 回覆的字'],
+].map(([b, s]) => `<div class="stat"><b class="num">${b}</b><span>${s}</span></div>`).join('');
+const maxDay = Math.max(...D.days.map(d => d[1]));
+document.getElementById('days').innerHTML = D.days.map(([d, m]) =>
+  `<div class="day" title="${d}：${fmtT(m)}"><em class="num">${fmtH(m)}</em><div class="bar" style="height:${(m/maxDay*100).toFixed(1)}%"></div><small>${d}</small></div>`).join('');
+const maxSub = Math.max(...Object.values(D.subs).map(s => s.min));
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const groups = D.groups.map(g => ({...g, min: g.subs.reduce((a, c) => a + D.subs[c].min, 0)})).sort((a, b) => b.min - a.min);
+document.getElementById('groups').innerHTML = groups.map(g => {
+  const rows = g.subs.map(c => D.subs[c]).sort((a, b) => b.min - a.min).map(s => `
+    <div class="row">
+      <div class="name">${s.name}<div class="meta num">${s.n} 則・你打 ${n(s.u)} 字${s.p ? '・貼上 ' + n(s.p) + ' 字' : ''}・Claude ${n(s.a)} 字</div></div>
+      <div class="track" title="${s.name}：${fmtT(s.min)}"><div class="fill" style="width:${(s.min/maxSub*100).toFixed(1)}%"></div></div>
+      <div class="t num">${fmtT(s.min)}</div>
+      <details><summary>最花時間的需求</summary><ul>${s.ex.map(e => `<li>${e.d}　${esc(e.t)}…</li>`).join('')}</ul></details>
+    </div>`).join('');
+  return `<section class="group panel"><div class="ghead"><h2>${g.name}</h2><div class="gt num"><b>${fmtH(g.min)} 小時</b>・佔 ${(g.min/T.min*100).toFixed(0)}%</div></div>${rows}</section>`;
+}).join('');
+</script>
+</body>
+</html>
